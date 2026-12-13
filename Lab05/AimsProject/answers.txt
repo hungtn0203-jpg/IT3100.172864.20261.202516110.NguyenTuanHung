@@ -1,0 +1,186 @@
+================================================================================
+OBJECT-ORIENTED PROGRAMMING - LAB 05: OBJECT-ORIENTED TECHNIQUES
+Student: Nguyen Tuan Hung
+Student ID: 202516110
+Major: Computer Science (hust.soict.computerscience)
+================================================================================
+
+--------------------------------------------------------------------------------
+SECTION 4: Update the Cart class and CartTest class
+--------------------------------------------------------------------------------
+Question: Write a toString() method for the DigitalVideoDisc class. What should
+be the return type of this method?
+
+Answer:
+The return type of toString() MUST be String (signature: public String toString()).
+This is because toString() overrides the toString() method inherited from
+java.lang.Object, whose signature is `public String toString()`. In Java, an
+overriding method must have the same return type (or a covariant subtype, and
+String is final so it can only be String).
+
+--------------------------------------------------------------------------------
+SECTION 14: Constructors of whole classes and parent classes
+--------------------------------------------------------------------------------
+Question: Which classes are aggregates of other classes? Check all constructors
+of whole classes to see if they initialize their parts.
+
+Answer:
+In the AIMS project, the whole-part (aggregation / composition) relationships are:
+1. Cart (whole) aggregates Media (parts) via `private ArrayList<Media> itemsOrdered`.
+2. Store (whole) aggregates Media (parts) via `private ArrayList<Media> itemsInStore`.
+3. CompactDisc (whole) aggregates/composes Track (parts) via
+   `private ArrayList<Track> tracks`.
+4. Book (whole) contains a list of author names via
+   `private List<String> authors`.
+
+Checking all constructors of whole classes:
+- Cart: Initializes `this.itemsOrdered = new ArrayList<Media>()` both at field
+  declaration and inside its constructor so `itemsOrdered` is never null.
+- Store: Initializes `this.itemsInStore = new ArrayList<Media>()` so items can
+  be added/removed safely immediately after instantiation.
+- CompactDisc: All constructors call `super(...)` to initialize inherited Media
+  and Disc attributes, and initialize `this.tracks = new ArrayList<Track>()`
+  (and add any supplied tracks through `addTrack()` to prevent duplicates).
+- Book: All constructors call `super(...)` and initialize
+  `this.authors = new ArrayList<String>()` (adding any supplied authors via
+  `addAuthor()` to prevent duplicates).
+- Redundant setters (such as `setId()`) were removed so object identity remains
+  consistent after construction.
+
+--------------------------------------------------------------------------------
+SECTION 15: Unique item in a list (Overriding equals())
+--------------------------------------------------------------------------------
+Question: When overriding the equals() method of the Object class, you will have
+to cast the Object parameter obj to the type of Object that you are dealing with.
+For example, in the Media class, you must cast the Object obj to a Media, and
+then check the equality of the two objects' attributes. If the passing object is
+not an instance of Media, what happens?
+
+Answer:
+1. If we cast `o` directly to `(Media) o` WITHOUT checking its runtime type first:
+   - If `o` is an instance of an unrelated class (e.g., String, Track, Integer),
+     the JVM throws a `java.lang.ClassCastException` at runtime.
+   - If `o` is `null`, casting succeeds to `null`, and subsequently dereferencing
+     `other.getTitle()` throws a `java.lang.NullPointerException`.
+
+2. Correct implementation (safe casting):
+   Before downcasting `o` to `Media`, we check:
+       if (this == o) return true;
+       if (o == null || !(o instanceof Media)) return false;
+       Media other = (Media) o;
+   With this guard, if the passed object is `null` or not an instance of `Media`,
+   the method safely returns `false` without throwing any exception, which
+   strictly satisfies the Java `Object.equals()` contract.
+
+--------------------------------------------------------------------------------
+SECTION 16: Polymorphism with toString() method
+--------------------------------------------------------------------------------
+Question: Create an ArrayList of Media, add some media (CD, DVD, Book), iterate
+through the list and print out the information of the media using toString().
+Observe what happens and explain in detail.
+
+Answer:
+Observation:
+Even though the list is declared as `List<Media>` and the loop variable `m` has
+compile-time (declared) type `Media`, calling `m.toString()` prints:
+- The CompactDisc format (including artist and tracks) for the CD object,
+- The DigitalVideoDisc format (including director and length) for the DVD object,
+- The Book format (including author list and content length) for the Book object.
+
+Detailed Explanation:
+This demonstrates Runtime Polymorphism (Dynamic Method Dispatch) in Java:
+1. Upcasting: CompactDisc, DigitalVideoDisc, and Book all inherit from Media, so
+   they can all be stored inside a single `List<Media>` collection.
+2. Method Overriding: Each concrete subclass overrides `toString()` inherited from
+   `Media` (and ultimately `Object`) to provide its own specialized string
+   representation.
+3. Dynamic Binding: At compile time, the Java compiler verifies that `Media` has
+   a `toString()` method. At runtime, the JVM inspects the actual object type on
+   the heap referenced by `m` and dispatches the call to that concrete subclass's
+   overridden `toString()` method rather than `Media.toString()`.
+This makes the code clean, extensible, and compliant with the Open-Closed
+Principle: adding a new Media subclass later requires no changes to the loop.
+
+--------------------------------------------------------------------------------
+SECTION 17: Sort media in the cart (Comparable vs. Comparator)
+--------------------------------------------------------------------------------
+Question 1: Suppose we are taking the Comparable interface approach. What class
+should implement the Comparable interface?
+
+Answer:
+The abstract superclass `Media` should implement `Comparable<Media>`:
+    public abstract class Media implements Comparable<Media>
+Because `Book`, `Disc`, `DigitalVideoDisc`, and `CompactDisc` all extend `Media`,
+implementing `Comparable<Media>` in `Media` allows any `List<Media>` (such as
+`Cart.itemsOrdered`) to be sorted directly via `Collections.sort(itemsOrdered)`.
+
+Question 2: In those classes, how should you implement the compareTo() method to
+reflect the ordering that we want?
+
+Answer:
+In `Media`, we override `compareTo(Media other)` to define the natural ordering.
+For example, to sort alphabetically by title, and if two titles are equal, by
+higher cost first (descending cost):
+
+    @Override
+    public int compareTo(Media other) {
+        if (other == null) {
+            return -1;
+        }
+        String thisTitle = (this.title == null) ? "" : this.title;
+        String otherTitle = (other.title == null) ? "" : other.title;
+        int titleComparison = thisTitle.compareToIgnoreCase(otherTitle);
+        if (titleComparison != 0) {
+            return titleComparison;
+        }
+        return Float.compare(other.cost, this.cost); // higher cost comes first
+    }
+
+(Alternatively, for cost-descending then title-ascending, we compare
+`Float.compare(other.cost, this.cost)` first, and if 0, compare titles.)
+
+Question 3: Can we have two ordering rules of the item (by title then cost and
+by cost then title) if we use this Comparable interface approach?
+
+Answer:
+No. A class can implement `Comparable<Media>` only once and provide only ONE
+`compareTo(Media other)` implementation, which defines a single "natural ordering"
+for the class. Therefore, `Comparable` alone cannot simultaneously support two
+different sorting orders (Title -> Cost and Cost -> Title).
+To support multiple independent sorting criteria, Java provides the `Comparator`
+interface, allowing us to define separate comparator classes
+(`MediaComparatorByTitleCost` and `MediaComparatorByCostTitle`) and pass the
+desired comparator to `Collections.sort(list, comparator)`.
+
+Question 4: Suppose the DVDs have a different ordering rule from the other media
+types, that is by title, then decreasing length, then cost. How would you modify
+your code to allow this?
+
+Answer:
+Using the `Comparable<Media>` approach, we would override `compareTo(Media other)`
+inside the `DigitalVideoDisc` subclass:
+
+    @Override
+    public int compareTo(Media other) {
+        if (other instanceof DigitalVideoDisc) {
+            DigitalVideoDisc otherDvd = (DigitalVideoDisc) other;
+            String thisTitle = (this.getTitle() == null) ? "" : this.getTitle();
+            String otherTitle = (otherDvd.getTitle() == null) ? "" : otherDvd.getTitle();
+            int titleComparison = thisTitle.compareToIgnoreCase(otherTitle);
+            if (titleComparison != 0) {
+                return titleComparison;
+            }
+            int lengthComparison = Integer.compare(otherDvd.getLength(), this.getLength());
+            if (lengthComparison != 0) {
+                return lengthComparison;
+            }
+            return Float.compare(otherDvd.getCost(), this.getCost());
+        }
+        return super.compareTo(other);
+    }
+
+Note: When comparing two `DigitalVideoDisc` instances, this uses the DVD-specific
+rule (title ascending -> length descending -> cost descending). When comparing a
+DVD with a non-DVD `Media` (such as a `Book` or `CompactDisc`), it falls back to
+`super.compareTo(other)` to maintain consistency with `Media.compareTo()`.
+================================================================================
