@@ -13,7 +13,6 @@ public class PolymorphismTest {
     public static void main(String[] args) {
         List<Media> mediae = new ArrayList<Media>();
 
-        // Create some media: CD, DVD, and Book
         CompactDisc cd = new CompactDisc("Thriller", "Pop", "Michael Jackson", "Quincy Jones", 19.99f);
         cd.addTrack(new Track("Beat It", 4));
         cd.addTrack(new Track("Billie Jean", 5));

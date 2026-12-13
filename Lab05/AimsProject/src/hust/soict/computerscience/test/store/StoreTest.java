@@ -24,7 +24,7 @@ public class StoreTest {
         store.print();
 
         store.removeMedia(dvd2);
-        store.removeMedia(dvd2); // Test removing an item not in store
+        store.removeMedia(dvd2);
         store.print();
     }
 }

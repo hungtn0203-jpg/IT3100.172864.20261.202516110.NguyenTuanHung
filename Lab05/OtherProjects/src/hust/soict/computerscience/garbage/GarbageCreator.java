@@ -6,7 +6,7 @@ import java.nio.file.Paths;
 
 public class GarbageCreator {
     public static void main(String[] args) {
-        String filename = "sample.txt"; // Path to a large file in OtherProjects root
+        String filename = "sample.txt";
         byte[] inputBytes = { 0 };
         long startTime, endTime;
 
