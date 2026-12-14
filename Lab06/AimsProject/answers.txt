@@ -1,0 +1,19 @@
+Lab 06 - Section 1.3: Comparison between Swing and AWT (SwingAccumulator vs AWTAccumulator)
+
+1. Top-level container and content pane
+- In AWT, AWTAccumulator extends java.awt.Frame and adds components directly onto the Frame using add(...) and setLayout(...).
+- In Swing, SwingAccumulator extends javax.swing.JFrame and retrieves its content pane via Container cp = getContentPane(), then sets the layout and adds components to cp instead of directly to the frame.
+- Swing's JFrame also supports setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE) to terminate the application when closing the window, whereas AWT's Frame requires registering a WindowListener (or WindowAdapter).
+
+2. Component class names and packages
+- AWT components live in java.awt and do not have a prefix: Frame, Label, TextField.
+- Swing components live in javax.swing and start with the letter "J": JFrame, JLabel, JTextField.
+- Both AWT and Swing share layout managers (such as GridLayout, BorderLayout, FlowLayout) and the Container class from java.awt.
+
+3. Event handling
+- Both AWTAccumulator and SwingAccumulator use the same event-handling mechanism from java.awt.event (ActionListener and ActionEvent).
+- The inner class TFInputListener implements ActionListener and overrides actionPerformed(ActionEvent evt) identically in both programs.
+
+4. Appearance and Look & Feel
+- AWT components are heavyweight because they delegate rendering to the native operating system's GUI peers, so their appearance depends on the OS.
+- Swing components are lightweight and drawn in Java, providing a consistent cross-platform Look & Feel (such as Metal by default) and more customization options (fonts, borders, icons, pluggable Look & Feel).
